@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun BmAiStudioScreen() {
-    // Apne payment numbers baad mein yahan likh sakte hain
+    // اپنے پیمنٹ نمبرز بعد میں یہاں اپڈیٹ کر سکتے ہیں
     val easypaisaAccount = "03XX-XXXXXXX (Your Name)"
     val jazzcashAccount = "03XX-XXXXXXX (Your Name)"
     val raastIdAccount = "03XX-XXXXXXX / Raast ID"
@@ -119,16 +119,16 @@ fun BmAiStudioScreen() {
         return if (isUrduText) {
             StoryStepCard(
                 stepNumber = stepNum,
-                title = "مرحلہ $stepNum از $targetSteps —$topic",
+                title = "مرحلہ $stepNum از $targetSteps — $topic",
                 scene = "سین: کردار ($cast) مرحلہ $stepNum میں حرکت اور ایکشن کرتے ہیں$imgSuffix۔",
                 dialogue = "ڈائیلاگ: \"$topic کے مرحلہ $stepNum میں ہم اپنا اگلا قدم اٹھاتے ہیں۔\""
             )
         } else {
             StoryStepCard(
                 stepNumber = stepNum,
-                title = "Step $stepNum of $targetSteps —$topic",
+                title = "Step $stepNum of $targetSteps — $topic",
                 scene = "Scene: Characters ($cast) move and act in Step $stepNum$imgSuffix.",
-                dialogue = "Dialogue: \"In Step $stepNum of$topic, let's continue our adventure.\""
+                dialogue = "Dialogue: \"In Step $stepNum of $topic, let's continue our adventure.\""
             )
         }
     }
@@ -461,3 +461,357 @@ fun BmAiStudioScreen() {
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text("Save Character", fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        items(characters) { character ->
+                            StudioCardBox {
+                                Text(
+                                    text = "${character.name} (${character.roleType})",
+                                    color = Color(0xFFC084FC),
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = character.visualStyle,
+                                    color = Color(0xFFE2E8F0),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+                    }
+                }
+
+                else -> {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        item {
+                            StudioCardBox {
+                                Text(
+                                    text = "Subscription Plans",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                plans.forEach { plan ->
+                                    val isSelected = selectedPlan == plan
+                                    Surface(
+                                        color = if (isSelected) Color(0xFF282F59) else Color(0xFF171B36),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 4.dp)
+                                            .clickable { selectedPlan = plan }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(12.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column {
+                                                Text(
+                                                    text = "${plan.name} — PKR ${plan.pricePkr}",
+                                                    color = Color.White,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                Text(
+                                                    text = "${plan.dailyLimit}/day + ${plan.bonusCredits} Credits",
+                                                    color = Color(0xFF93C5FD),
+                                                    style = MaterialTheme.typography.bodySmall
+                                                )
+                                            }
+                                            if (isSelected) {
+                                                Text("Selected", color = Color(0xFFC084FC), fontWeight = FontWeight.SemiBold)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
+                            StudioCardBox {
+                                Text(
+                                    text = "Payment Methods & Verification",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text("Easypaisa: $easypaisaAccount", color = Color(0xFFE2E8F0), style = MaterialTheme.typography.bodySmall)
+                                Text("JazzCash: $jazzcashAccount", color = Color(0xFFE2E8F0), style = MaterialTheme.typography.bodySmall)
+                                Text("Raast: $raastIdAccount", color = Color(0xFFE2E8F0), style = MaterialTheme.typography.bodySmall)
+                                Text("Meezan Bank: $meezanBankAccount", color = Color(0xFFE2E8F0), style = MaterialTheme.typography.bodySmall)
+                                Text("NayaPay: $nayapayAccount", color = Color(0xFFE2E8F0), style = MaterialTheme.typography.bodySmall)
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                val methods = listOf("Easypaisa", "JazzCash", "Raast", "Meezan Bank", "NayaPay")
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    methods.take(3).forEach { m ->
+                                        Button(
+                                            onClick = { selectedMethod = m },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = if (selectedMethod == m) Color(0xFF2563EB) else Color(0xFF262B4D)
+                                            ),
+                                            modifier = Modifier.weight(1f),
+                                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
+                                        ) {
+                                            Text(m, style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    methods.drop(3).forEach { m ->
+                                        Button(
+                                            onClick = { selectedMethod = m },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = if (selectedMethod == m) Color(0xFF2563EB) else Color(0xFF262B4D)
+                                            ),
+                                            modifier = Modifier.weight(1f),
+                                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
+                                        ) {
+                                            Text(m, style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                OutlinedTextField(
+                                    value = trxIdInput,
+                                    onValueChange = { trxIdInput = it },
+                                    label = { Text("Transaction ID (Trx ID)", color = Color(0xFFCBD5E1)) },
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedTextColor = Color.White,
+                                        unfocusedTextColor = Color.White,
+                                        focusedBorderColor = Color(0xFF60A5FA),
+                                        unfocusedBorderColor = Color(0xFF475569)
+                                    ),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true
+                                )
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                Button(
+                                    onClick = {
+                                        if (trxIdInput.isBlank()) {
+                                            paymentStatusMsg = "Please enter Transaction ID first."
+                                        } else {
+                                            activePlanName = selectedPlan.name
+                                            baseDailyCap = selectedPlan.dailyLimit
+                                            credits += selectedPlan.bonusCredits
+                                            paymentStatusMsg = "Submitted via $selectedMethod (Trx: ${trxIdInput.trim()}). ${selectedPlan.name} activated!"
+                                            trxIdInput = ""
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7E22CE)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Activate Selected Plan", fontWeight = FontWeight.Bold)
+                                }
+
+                                if (paymentStatusMsg != null) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(paymentStatusMsg!!, color = Color(0xFF4ADE80), style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+
+                        item {
+                            StudioCardBox {
+                                Text(
+                                    text = "Owner / Mode Controls",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Button(
+                                        onClick = { isFreeUserMode = false },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (!isFreeUserMode) Color(0xFF2563EB) else Color(0xFF262B4D)
+                                        ),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("Owner Mode")
+                                    }
+                                    Button(
+                                        onClick = { isFreeUserMode = true },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (isFreeUserMode) Color(0xFF7E22CE) else Color(0xFF262B4D)
+                                        ),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("User Limit Mode")
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                OutlinedTextField(
+                                    value = adminPinInput,
+                                    onValueChange = { adminPinInput = it },
+                                    label = { Text("Admin PIN (Demo: 1234)", color = Color(0xFFCBD5E1)) },
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedTextColor = Color.White,
+                                        unfocusedTextColor = Color.White,
+                                        focusedBorderColor = Color(0xFFA855F7),
+                                        unfocusedBorderColor = Color(0xFF475569)
+                                    ),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Button(
+                                    onClick = { isAdminUnlocked = adminPinInput.trim() == "1234" },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF334155)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(if (isAdminUnlocked) "Admin Unlocked" else "Unlock Admin Boost")
+                                }
+
+                                if (isAdminUnlocked) {
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedTextField(
+                                            value = customLimitAddInput,
+                                            onValueChange = { customLimitAddInput = it },
+                                            label = { Text("+Daily Cap", color = Color(0xFFCBD5E1)) },
+                                            colors = OutlinedTextFieldDefaults.colors(
+                                                focusedTextColor = Color.White,
+                                                unfocusedTextColor = Color.White
+                                            ),
+                                            modifier = Modifier.weight(1f),
+                                            singleLine = true
+                                        )
+                                        OutlinedTextField(
+                                            value = customCreditsAddInput,
+                                            onValueChange = { customCreditsAddInput = it },
+                                            label = { Text("+Credits", color = Color(0xFFCBD5E1)) },
+                                            colors = OutlinedTextFieldDefaults.colors(
+                                                focusedTextColor = Color.White,
+                                                unfocusedTextColor = Color.White
+                                            ),
+                                            modifier = Modifier.weight(1f),
+                                            singleLine = true
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Button(
+                                        onClick = {
+                                            val addCap = customLimitAddInput.trim().toIntOrNull() ?: 0
+                                            val addCred = customCreditsAddInput.trim().toIntOrNull() ?: 0
+                                            customExtraDailyLimit += addCap
+                                            credits += addCred
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("Apply Boost", fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EnglishPillButton(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        color = if (selected) Color.White else Color.White.copy(alpha = 0.16f),
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.clickable(onClick = onClick)
+    ) {
+        Text(
+            text = label,
+            color = if (selected) Color(0xFF1E1B4B) else Color.White,
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+        )
+    }
+}
+
+@Composable
+private fun StudioNavButton(
+    title: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (selected) Color(0xFF2563EB) else Color(0xFF222746)
+        ),
+        shape = RoundedCornerShape(10.dp),
+        modifier = modifier
+    ) {
+        Text(
+            text = title,
+            maxLines = 1,
+            style = MaterialTheme.typography.labelLarge
+        )
+    }
+}
+
+@Composable
+private fun StudioCardBox(
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        color = Color(0xFF171B36),
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun StudioPipelineDiagram() {
+    StudioCardBox {
+        Text(
+            text = "Studio Pipeline",
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleSmall
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "Idea / Voice -> Characters -> Step Script -> Scene & Dialogue -> Voice / Video",
+            color = Color(0xFF93C5FD),
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
