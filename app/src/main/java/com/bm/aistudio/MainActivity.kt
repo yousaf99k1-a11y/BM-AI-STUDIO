@@ -1,15 +1,8 @@
 package com.bm.aistudio
 
-import android.app.Activity
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
-import android.speech.RecognizerIntent
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -20,23 +13,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import java.util.Locale
 
 data class StoryStepCard(
     val stepNumber: Int,
     val title: String,
     val scene: String,
-    val dialogue: String,
-    val imageRef: String?
+    val dialogue: String
 )
 
 data class StudioCharacterCard(
@@ -70,7 +56,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun BmAiStudioScreen() {
-    // Apne payment numbers yahan likhein (pin/password kabhi na likhein)
+    // Apne payment numbers baad mein yahan likh sakte hain
     val easypaisaAccount = "03XX-XXXXXXX (Your Name)"
     val jazzcashAccount = "03XX-XXXXXXX (Your Name)"
     val raastIdAccount = "03XX-XXXXXXX / Raast ID"
@@ -89,8 +75,8 @@ fun BmAiStudioScreen() {
     var selectedTab by remember { mutableIntStateOf(0) }
 
     var storyPrompt by remember { mutableStateOf("") }
+    var imageRefNote by remember { mutableStateOf("") }
     var targetSteps by remember { mutableIntStateOf(10) }
-    var pickedImageLabel by remember { mutableStateOf<String?>(null) }
     var noticeText by remember { mutableStateOf<String?>(null) }
 
     var activePlanName by remember { mutableStateOf("Free Plan") }
@@ -128,44 +114,21 @@ fun BmAiStudioScreen() {
 
     var credits by remember { mutableIntStateOf(270) }
 
-    val voiceLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (!spoken.isNullOrBlank()) {
-                storyPrompt = if (storyPrompt.isBlank()) spoken else "$storyPrompt$spoken"
-                noticeText = null
-            }
-        }
-    }
-
-    val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            pickedImageLabel = uri.lastPathSegment?.substringAfterLast('/') ?: "image_ref.jpg"
-            noticeText = null
-        }
-    }
-
-    fun makeStep(stepNum: Int, topic: String, cast: String, imgName: String?): StoryStepCard {
-        val imgSuffix = if (imgName != null) " | Image: $imgName" else ""
+    fun makeStep(stepNum: Int, topic: String, cast: String, imgNote: String): StoryStepCard {
+        val imgSuffix = if (imgNote.isNotBlank()) " | Image Ref: $imgNote" else ""
         return if (isUrduText) {
             StoryStepCard(
                 stepNumber = stepNum,
                 title = "مرحلہ $stepNum از $targetSteps —$topic",
                 scene = "سین: کردار ($cast) مرحلہ $stepNum میں حرکت اور ایکشن کرتے ہیں$imgSuffix۔",
-                dialogue = "ڈائیلاگ: \"$topic کے مرحلہ $stepNum میں ہم اپنا اگلا قدم اٹھاتے ہیں۔\"",
-                imageRef = imgName
+                dialogue = "ڈائیلاگ: \"$topic کے مرحلہ $stepNum میں ہم اپنا اگلا قدم اٹھاتے ہیں۔\""
             )
         } else {
             StoryStepCard(
                 stepNumber = stepNum,
                 title = "Step $stepNum of $targetSteps —$topic",
                 scene = "Scene: Characters ($cast) move and act in Step $stepNum$imgSuffix.",
-                dialogue = "Dialogue: \"In Step $stepNum of$topic, let's continue our adventure.\"",
-                imageRef = imgName
+                dialogue = "Dialogue: \"In Step $stepNum of$topic, let's continue our adventure.\""
             )
         }
     }
@@ -279,7 +242,7 @@ fun BmAiStudioScreen() {
                         modifier = Modifier.fillMaxSize()
                     ) {
                         item {
-                            StudioDiagramBanner()
+                            StudioPipelineDiagram()
                         }
 
                         item {
@@ -287,7 +250,7 @@ fun BmAiStudioScreen() {
                                 OutlinedTextField(
                                     value = storyPrompt,
                                     onValueChange = { storyPrompt = it },
-                                    label = { Text("Story Idea or Voice Prompt", color = Color(0xFFCBD5E1)) },
+                                    label = { Text("Story Idea (Type or Keyboard Mic)", color = Color(0xFFCBD5E1)) },
                                     placeholder = { Text("Example: Golden Sheru cartoon adventure", color = Color(0xFF94A3B8)) },
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedTextColor = Color.White,
@@ -299,53 +262,22 @@ fun BmAiStudioScreen() {
                                     minLines = 2
                                 )
 
-                                Spacer(modifier = Modifier.height(10.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
 
-                                Row(
+                                OutlinedTextField(
+                                    value = imageRefNote,
+                                    onValueChange = { imageRefNote = it },
+                                    label = { Text("Image / Scene Reference (Optional)", color = Color(0xFFCBD5E1)) },
+                                    placeholder = { Text("Example: Forest river scene with Sheru", color = Color(0xFF94A3B8)) },
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedTextColor = Color.White,
+                                        unfocusedTextColor = Color.White,
+                                        focusedBorderColor = Color(0xFFA855F7),
+                                        unfocusedBorderColor = Color(0xFF475569)
+                                    ),
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Button(
-                                        onClick = {
-                                            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                                putExtra(
-                                                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                                                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-                                                )
-                                                putExtra(
-                                                    RecognizerIntent.EXTRA_LANGUAGE,
-                                                    if (isUrduText) "ur-PK" else Locale.ENGLISH.toLanguageTag()
-                                                )
-                                            }
-                                            runCatching {
-                                                voiceLauncher.launch(intent)
-                                            }.onFailure {
-                                                noticeText = "Voice input not available on this device."
-                                            }
-                                        },
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7E22CE)),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text("Voice Input")
-                                    }
-
-                                    Button(
-                                        onClick = { imagePickerLauncher.launch("image/*") },
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E40AF)),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text("Pick Image")
-                                    }
-                                }
-
-                                if (pickedImageLabel != null) {
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = "Selected Image: $pickedImageLabel",
-                                        color = Color(0xFF93C5FD),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
+                                    singleLine = true
+                                )
 
                                 if (noticeText != null) {
                                     Spacer(modifier = Modifier.height(6.dp))
@@ -396,7 +328,7 @@ fun BmAiStudioScreen() {
                                                 stepNum = 1,
                                                 topic = topic,
                                                 cast = cast,
-                                                imgName = pickedImageLabel
+                                                imgNote = imageRefNote.trim()
                                             )
                                         )
                                         storiesCreatedToday += 1
@@ -420,7 +352,7 @@ fun BmAiStudioScreen() {
                                                 stepNum = next,
                                                 topic = topic,
                                                 cast = cast,
-                                                imgName = pickedImageLabel
+                                                imgNote = imageRefNote.trim()
                                             )
                                         },
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9333EA)),
@@ -529,24 +461,3 @@ fun BmAiStudioScreen() {
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text("Save Character", fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-
-                        items(characters) { c ->
-                            StudioCardBox {
-                                Text(
-                                    text = "${c.name} (${c.roleType})",
-                                    color = Color(0xFF93C5FD),
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(text = c.visualStyle, color = Color(0xFFE2E8F0), style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                }
-
-                else -> {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(12.
