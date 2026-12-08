@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,118 +20,37 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 
-data class StoryStepItem(
-    val storyIndex: Int,
+data class StoryStepCard(
     val stepNumber: Int,
-    val stepTitle: String,
-    val scenePlan: String,
-    val dialogueLine: String,
-    val imageRefName: String?
+    val title: String,
+    val scene: String,
+    val dialogue: String,
+    val imageRef: String?
 )
 
-data class StudioCharItem(
+data class StudioCharacterCard(
     val name: String,
     val roleType: String,
     val visualStyle: String
 )
 
-private data class UiStrings(
-    val studioTitle: String,
-    val subtitle: String,
-    val creditsLabel: String,
-    val tabStory: String,
-    val tabChars: String,
-    val tabPlans: String,
-    val promptLabel: String,
-    val promptHint: String,
-    val voiceBtn: String,
-    val pickImageBtn: String,
-    val selectedImagePrefix: String,
-    val dailyCountLabel: String,
-    val oneStoryBtn: String,
-    val twoStoriesBtn: String,
-    val partsPerStoryLabel: String,
-    val generateBtn: String,
-    val nextStepBtn: String,
-    val stepLabel: String,
-    val sceneLabel: String,
-    val dialogueLabel: String,
-    val charSectionTitle: String,
-    val charNameLabel: String,
-    val charRoleLabel: String,
-    val charStyleLabel: String,
-    val saveCharBtn: String,
-    val voiceNotSupported: String
+private data class SubscriptionTier(
+    val name: String,
+    val pricePkr: Int,
+    val dailyLimit: Int,
+    val bonusCredits: Int
 )
-
-private fun stringsFor(isUrdu: Boolean): UiStrings {
-    return if (isUrdu) {
-        UiStrings(
-            studioTitle = "BM AI STUDIO",
-            subtitle = "کارٹون، کہانی، آواز اور ویڈیو اسٹوڈیو",
-            creditsLabel = "کریڈٹس",
-            tabStory = "کہانی اور سین",
-            tabChars = "کردار",
-            tabPlans = "پیکیجز اور API",
-            promptLabel = "اپنی کارٹون کہانی لکھیں یا بولیں",
-            promptHint = "مثال: جنگل میں شیرُو اور دوست کا نیا ایڈونچر",
-            voiceBtn = "وائس (بول کر بتائیں)",
-            pickImageBtn = "تصویر منتخب کریں",
-            selectedImagePrefix = "منتخب تصویر:",
-            dailyCountLabel = "روزانہ کہانیوں کی تعداد:",
-            oneStoryBtn = "روزانہ 1 کہانی",
-            twoStoriesBtn = "روزانہ 2 کہانیاں",
-            partsPerStoryLabel = "حصوں کی تعداد:",
-            generateBtn = "کہانی اور پہلا مرحلہ تیار کریں",
-            nextStepBtn = "اگلا اسٹیپ (Next Step)",
-            stepLabel = "اسٹیپ",
-            sceneLabel = "سین اور حرکت",
-            dialogueLabel = "ڈائیلاگ",
-            charSectionTitle = "کارٹون کردار اسٹوڈیو",
-            charNameLabel = "کردار کا نام",
-            charRoleLabel = "قسم (لڑکا، لڑکی، بچہ، جانور، خیالی)",
-            charStyleLabel = "چہرہ، لباس اور شکل",
-            saveCharBtn = "کردار محفوظ کریں",
-            voiceNotSupported = "اس ڈیوائس پر وائس ان پٹ دستیاب نہیں، آپ ٹیکسٹ لکھ سکتے ہیں۔"
-        )
-    } else {
-        UiStrings(
-            studioTitle = "BM AI STUDIO",
-            subtitle = "Cartoon, Story, Voice & Video Studio",
-            creditsLabel = "Credits",
-            tabStory = "Story & Steps",
-            tabChars = "Characters",
-            tabPlans = "Plans & API",
-            promptLabel = "Write or speak your cartoon story idea",
-            promptHint = "Example: Sheru and Ali's forest adventure cartoon",
-            voiceBtn = "Voice Input",
-            pickImageBtn = "Pick Image",
-            selectedImagePrefix = "Selected Image:",
-            dailyCountLabel = "Daily stories count:",
-            oneStoryBtn = "1 Story / Day",
-            twoStoriesBtn = "2 Stories / Day",
-            partsPerStoryLabel = "Steps / Parts:",
-            generateBtn = "Create Story & Step 1",
-            nextStepBtn = "Next Step",
-            stepLabel = "Step",
-            sceneLabel = "Scene & Action",
-            dialogueLabel = "Dialogue",
-            charSectionTitle = "Cartoon Character Studio",
-            charNameLabel = "Character Name",
-            charRoleLabel = "Type (Boy, Girl, Kid, Animal, Fantasy)",
-            charStyleLabel = "Face, Outfit & Look",
-            saveCharBtn = "Save Character",
-            voiceNotSupported = "Voice input is not supported on this device; please type your story."
-        )
-    }
-}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -141,7 +61,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = Color(0xFF0E1022)
                 ) {
-                    BmAiStudioMain()
+                    BmAiStudioScreen()
                 }
             }
         }
@@ -149,32 +69,59 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun BmAiStudioMain() {
-    val context = LocalContext.current
+fun BmAiStudioScreen() {
+    // Apne payment numbers yahan likhein (pin/password kabhi na likhein)
+    val easypaisaAccount = "03XX-XXXXXXX (Your Name)"
+    val jazzcashAccount = "03XX-XXXXXXX (Your Name)"
+    val raastIdAccount = "03XX-XXXXXXX / Raast ID"
+    val meezanBankAccount = "Meezan Bank - Account / IBAN"
+    val nayapayAccount = "03XX-XXXXXXX (NayaPay)"
 
-    // First launch defaults to English; user can toggle to Urdu anytime
-    var isUrdu by remember { mutableStateOf(false) }
-    val s = remember(isUrdu) { stringsFor(isUrdu) }
+    val plans = remember {
+        listOf(
+            SubscriptionTier("Basic", 999, 10, 150),
+            SubscriptionTier("Standard", 2499, 25, 400),
+            SubscriptionTier("Premium", 4999, 60, 1000)
+        )
+    }
 
+    var isUrduText by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
-    var storyIdea by remember { mutableStateOf("") }
-    var dailyStoriesCount by remember { mutableIntStateOf(1) }
-    var targetStepsCount by remember { mutableIntStateOf(10) }
-    var pickedImageUri by remember { mutableStateOf<Uri?>(null) }
-    var pickedImageLabel by remember { mutableStateOf<String?>(null) }
-    var statusNotice by remember { mutableStateOf<String?>(null) }
 
-    var activeSteps by remember { mutableStateOf<List<StoryStepItem>>(emptyList()) }
-    var currentStepCursor by remember { mutableIntStateOf(1) }
+    var storyPrompt by remember { mutableStateOf("") }
+    var targetSteps by remember { mutableIntStateOf(10) }
+    var pickedImageLabel by remember { mutableStateOf<String?>(null) }
+    var noticeText by remember { mutableStateOf<String?>(null) }
+
+    var activePlanName by remember { mutableStateOf("Free Plan") }
+    var isFreeUserMode by remember { mutableStateOf(false) }
+    var baseDailyCap by remember { mutableIntStateOf(5) }
+    var customExtraDailyLimit by remember { mutableIntStateOf(0) }
+    var storiesCreatedToday by remember { mutableIntStateOf(0) }
+
+    val effectiveDailyCap = baseDailyCap + customExtraDailyLimit
+
+    var selectedPlan by remember { mutableStateOf(plans.first()) }
+    var selectedMethod by remember { mutableStateOf("Easypaisa") }
+    var trxIdInput by remember { mutableStateOf("") }
+    var paymentStatusMsg by remember { mutableStateOf<String?>(null) }
+
+    var adminPinInput by remember { mutableStateOf("") }
+    var isAdminUnlocked by remember { mutableStateOf(false) }
+    var customLimitAddInput by remember { mutableStateOf("10") }
+    var customCreditsAddInput by remember { mutableStateOf("100") }
+
+    var stepsList by remember { mutableStateOf<List<StoryStepCard>>(emptyList()) }
+    var currentStep by remember { mutableIntStateOf(0) }
 
     var charName by remember { mutableStateOf("") }
-    var charRole by remember { mutableStateOf("") }
+    var charType by remember { mutableStateOf("") }
     var charLook by remember { mutableStateOf("") }
     var characters by remember {
         mutableStateOf(
             listOf(
-                StudioCharItem("Sheru", "Animal / Hero", "Golden coat, blue scarf, expressive eyes"),
-                StudioCharItem("Ali", "Boy", "School jacket, backpack, friendly look")
+                StudioCharacterCard("Sheru", "Animal / Hero", "Golden coat, blue scarf, expressive eyes"),
+                StudioCharacterCard("Ali", "Boy", "School jacket, backpack, friendly look")
             )
         )
     }
@@ -184,12 +131,11 @@ fun BmAiStudioMain() {
     val voiceLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == ActivityResultContracts.StartActivityForResult().let { Activity.RESULT_OK }) {
-            val spokenList = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-            val bestMatch = spokenList?.firstOrNull()
-            if (!bestMatch.isNullOrBlank()) {
-                storyIdea = if (storyIdea.isBlank()) bestMatch else "$storyIdea $bestMatch"
-                statusNotice = null
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (!spoken.isNullOrBlank()) {
+                storyPrompt = if (storyPrompt.isBlank()) spoken else "$storyPrompt$spoken"
+                noticeText = null
             }
         }
     }
@@ -198,38 +144,28 @@ fun BmAiStudioMain() {
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
-            pickedImageUri = uri
-            val lastSeg = uri.lastPathSegment?.substringAfterLast('/') ?: "cartoon_ref.jpg"
-            pickedImageLabel = lastSeg
-            statusNotice = null
+            pickedImageLabel = uri.lastPathSegment?.substringAfterLast('/') ?: "image_ref.jpg"
+            noticeText = null
         }
     }
 
-    fun buildStepItem(
-        storyNum: Int,
-        stepNum: Int,
-        baseIdea: String,
-        castNames: String,
-        imgName: String?
-    ): StoryStepItem {
-        val imgPart = if (imgName != null) " | Ref: $imgName" else ""
-        return if (isUrdu) {
-            StoryStepItem(
-                storyIndex = storyNum,
+    fun makeStep(stepNum: Int, topic: String, cast: String, imgName: String?): StoryStepCard {
+        val imgSuffix = if (imgName != null) " | Image: $imgName" else ""
+        return if (isUrduText) {
+            StoryStepCard(
                 stepNumber = stepNum,
-                stepTitle = "کہانی $storyNum — ${s.stepLabel} $stepNum از $targetStepsCount: $baseIdea",
-                scenePlan = "${s.sceneLabel}: کردار ($castNames) کہانی کے ${s.stepLabel} $stepNum میں حرکت اور ایکشن کرتے ہیں$imgPart۔",
-                dialogueLine = "${s.dialogueLabel}: \"$baseIdea کے ${s.stepLabel} $stepNum میں ہم اپنا اگلا مشن مکمل کریں گے۔\"",
-                imageRefName = imgName
+                title = "مرحلہ $stepNum از $targetSteps —$topic",
+                scene = "سین: کردار ($cast) مرحلہ $stepNum میں حرکت اور ایکشن کرتے ہیں$imgSuffix۔",
+                dialogue = "ڈائیلاگ: \"$topic کے مرحلہ $stepNum میں ہم اپنا اگلا قدم اٹھاتے ہیں۔\"",
+                imageRef = imgName
             )
         } else {
-            StoryStepItem(
-                storyIndex = storyNum,
+            StoryStepCard(
                 stepNumber = stepNum,
-                stepTitle = "Story $storyNum — ${s.stepLabel} $stepNum of $targetStepsCount: $baseIdea",
-                scenePlan = "${s.sceneLabel}: Characters ($castNames) move and act in ${s.stepLabel} $stepNum$imgPart.",
-                dialogueLine = "${s.dialogueLabel}: \"In ${s.stepLabel} $stepNum of $baseIdea, let's take our next step forward.\"",
-                imageRefName = imgName
+                title = "Step $stepNum of $targetSteps —$topic",
+                scene = "Scene: Characters ($cast) move and act in Step $stepNum$imgSuffix.",
+                dialogue = "Dialogue: \"In Step $stepNum of$topic, let's continue our adventure.\"",
+                imageRef = imgName
             )
         }
     }
@@ -239,7 +175,6 @@ fun BmAiStudioMain() {
     )
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Top Header + Language Switcher (English default, Urdu toggle)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -254,50 +189,72 @@ fun BmAiStudioMain() {
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = s.studioTitle,
+                            text = "BM AI STUDIO",
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleLarge
                         )
                         Text(
-                            text = s.subtitle,
+                            text = "Cartoon, Story, Voice & Video Studio",
                             color = Color(0xFFE0E7FF),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        LangPill(
+                        EnglishPillButton(
                             label = "English",
-                            active = !isUrdu,
-                            onClick = { isUrdu = false }
+                            selected = !isUrduText,
+                            onClick = { isUrduText = false }
                         )
-                        LangPill(
-                            label = "اردو",
-                            active = isUrdu,
-                            onClick = { isUrdu = true }
+                        EnglishPillButton(
+                            label = "Urdu Text",
+                            selected = isUrduText,
+                            onClick = { isUrduText = true }
                         )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                Surface(
-                    color = Color.White.copy(alpha = 0.16f),
-                    shape = RoundedCornerShape(10.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "${s.creditsLabel}: $credits",
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                        style = MaterialTheme.typography.labelLarge
-                    )
+                    Surface(
+                        color = Color.White.copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(
+                            text = "Credits: $credits",
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+
+                    val modeBadge = if (!isFreeUserMode) {
+                        "Owner Mode: Unlimited"
+                    } else {
+                        "$activePlanName: $storiesCreatedToday/$effectiveDailyCap Today"
+                    }
+                    Surface(
+                        color = Color.Black.copy(alpha = 0.25f),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(
+                            text = modeBadge,
+                            color = Color(0xFFE0E7FF),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
                 }
             }
         }
 
-        // Navigation Chips
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -305,9 +262,9 @@ fun BmAiStudioMain() {
                 .padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            StudioTabChip(s.tabStory, selectedTab == 0, Modifier.weight(1f)) { selectedTab = 0 }
-            StudioTabChip(s.tabChars, selectedTab == 1, Modifier.weight(1f)) { selectedTab = 1 }
-            StudioTabChip(s.tabPlans, selectedTab == 2, Modifier.weight(1f)) { selectedTab = 2 }
+            StudioNavButton("Story & Steps", selectedTab == 0, Modifier.weight(1f)) { selectedTab = 0 }
+            StudioNavButton("Characters", selectedTab == 1, Modifier.weight(1f)) { selectedTab = 1 }
+            StudioNavButton("Plans & Pay", selectedTab == 2, Modifier.weight(1f)) { selectedTab = 2 }
         }
 
         Box(
@@ -322,12 +279,16 @@ fun BmAiStudioMain() {
                         modifier = Modifier.fillMaxSize()
                     ) {
                         item {
-                            StudioPanelCard {
+                            StudioDiagramBanner()
+                        }
+
+                        item {
+                            StudioCardBox {
                                 OutlinedTextField(
-                                    value = storyIdea,
-                                    onValueChange = { storyIdea = it },
-                                    label = { Text(s.promptLabel, color = Color(0xFFCBD5E1)) },
-                                    placeholder = { Text(s.promptHint, color = Color(0xFF94A3B8)) },
+                                    value = storyPrompt,
+                                    onValueChange = { storyPrompt = it },
+                                    label = { Text("Story Idea or Voice Prompt", color = Color(0xFFCBD5E1)) },
+                                    placeholder = { Text("Example: Golden Sheru cartoon adventure", color = Color(0xFF94A3B8)) },
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedTextColor = Color.White,
                                         unfocusedTextColor = Color.White,
@@ -340,7 +301,6 @@ fun BmAiStudioMain() {
 
                                 Spacer(modifier = Modifier.height(10.dp))
 
-                                // Voice input & Image picker buttons
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -354,19 +314,19 @@ fun BmAiStudioMain() {
                                                 )
                                                 putExtra(
                                                     RecognizerIntent.EXTRA_LANGUAGE,
-                                                    if (isUrdu) "ur-PK" else Locale.ENGLISH.toLanguageTag()
+                                                    if (isUrduText) "ur-PK" else Locale.ENGLISH.toLanguageTag()
                                                 )
                                             }
                                             runCatching {
                                                 voiceLauncher.launch(intent)
                                             }.onFailure {
-                                                statusNotice = s.voiceNotSupported
+                                                noticeText = "Voice input not available on this device."
                                             }
                                         },
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7E22CE)),
                                         modifier = Modifier.weight(1f)
                                     ) {
-                                        Text(s.voiceBtn)
+                                        Text("Voice Input")
                                     }
 
                                     Button(
@@ -374,23 +334,23 @@ fun BmAiStudioMain() {
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E40AF)),
                                         modifier = Modifier.weight(1f)
                                     ) {
-                                        Text(s.pickImageBtn)
+                                        Text("Pick Image")
                                     }
                                 }
 
                                 if (pickedImageLabel != null) {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
-                                        text = "${s.selectedImagePrefix} $pickedImageLabel",
+                                        text = "Selected Image: $pickedImageLabel",
                                         color = Color(0xFF93C5FD),
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                 }
 
-                                if (statusNotice != null) {
+                                if (noticeText != null) {
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
-                                        text = statusNotice!!,
+                                        text = noticeText!!,
                                         color = Color(0xFFFBBF24),
                                         style = MaterialTheme.typography.bodySmall
                                     )
@@ -398,40 +358,8 @@ fun BmAiStudioMain() {
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
-                                // Daily stories count (1 or 2 stories per day)
                                 Text(
-                                    text = s.dailyCountLabel,
-                                    color = Color(0xFFE2E8F0),
-                                    fontWeight = FontWeight.Medium,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Row(
-                                    modifier = Modifier.padding(top = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Button(
-                                        onClick = { dailyStoriesCount = 1 },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (dailyStoriesCount == 1) Color(0xFF2563EB) else Color(0xFF262B4D)
-                                        )
-                                    ) {
-                                        Text(s.oneStoryBtn)
-                                    }
-                                    Button(
-                                        onClick = { dailyStoriesCount = 2 },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (dailyStoriesCount == 2) Color(0xFF2563EB) else Color(0xFF262B4D)
-                                        )
-                                    ) {
-                                        Text(s.twoStoriesBtn)
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(10.dp))
-
-                                // Parts / Steps selector
-                                Text(
-                                    text = "${s.partsPerStoryLabel} $targetStepsCount",
+                                    text = "Total Steps: $targetSteps",
                                     color = Color(0xFFE2E8F0),
                                     fontWeight = FontWeight.Medium,
                                     style = MaterialTheme.typography.bodyMedium
@@ -442,92 +370,85 @@ fun BmAiStudioMain() {
                                 ) {
                                     listOf(10, 20, 30).forEach { count ->
                                         Button(
-                                            onClick = { targetStepsCount = count },
+                                            onClick = { targetSteps = count },
                                             colors = ButtonDefaults.buttonColors(
-                                                containerColor = if (targetStepsCount == count) Color(0xFF7E22CE) else Color(0xFF262B4D)
+                                                containerColor = if (targetSteps == count) Color(0xFF7E22CE) else Color(0xFF262B4D)
                                             )
                                         ) {
-                                            Text("$count")
+                                            Text("$count Steps")
                                         }
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(12.dp))
+                                Spacer(modifier = Modifier.height(14.dp))
 
                                 Button(
                                     onClick = {
-                                        val cleanIdea = storyIdea.trim().ifBlank {
-                                            if (isUrdu) "نئی کارٹون مہم" else "New Cartoon Adventure"
+                                        if (isFreeUserMode && storiesCreatedToday >= effectiveDailyCap) {
+                                            noticeText = "Daily limit ($effectiveDailyCap/day) reached. Upgrade plan or boost limit in Plans & Pay."
+                                            return@Button
                                         }
-                                        val cast = characters.joinToString(", ") { it.name }.ifBlank {
-                                            if (isUrdu) "مرکزی کردار" else "Main Cast"
-                                        }
-                                        currentStepCursor = 1
-                                        activeSteps = (1..dailyStoriesCount).map { storyIdx ->
-                                            buildStepItem(
-                                                storyNum = storyIdx,
+                                        val topic = storyPrompt.trim().ifBlank { "New Cartoon Story" }
+                                        val cast = characters.joinToString(", ") { it.name }.ifBlank { "Main Cast" }
+                                        currentStep = 1
+                                        stepsList = listOf(
+                                            makeStep(
                                                 stepNum = 1,
-                                                baseIdea = cleanIdea,
-                                                castNames = cast,
+                                                topic = topic,
+                                                cast = cast,
                                                 imgName = pickedImageLabel
                                             )
-                                        }
+                                        )
+                                        storiesCreatedToday += 1
+                                        noticeText = null
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(s.generateBtn, fontWeight = FontWeight.Bold)
+                                    Text("GO / RUN STORY", fontWeight = FontWeight.Bold)
                                 }
 
-                                if (activeSteps.isNotEmpty() && currentStepCursor < targetStepsCount) {
-                                    Spacer(modifier = Modifier.height(8.dp))
+                                if (stepsList.isNotEmpty() && currentStep < targetSteps) {
+                                    Spacer(modifier = Modifier.height(10.dp))
                                     Button(
                                         onClick = {
-                                            val nextStep = currentStepCursor + 1
-                                            currentStepCursor = nextStep
-                                            val cleanIdea = storyIdea.trim().ifBlank {
-                                                if (isUrdu) "نئی کارٹون مہم" else "New Cartoon Adventure"
-                                            }
-                                            val cast = characters.joinToString(", ") { it.name }.ifBlank {
-                                                if (isUrdu) "مرکزی کردار" else "Main Cast"
-                                            }
-                                            val appended = (1..dailyStoriesCount).map { storyIdx ->
-                                                buildStepItem(
-                                                    storyNum = storyIdx,
-                                                    stepNum = nextStep,
-                                                    baseIdea = cleanIdea,
-                                                    castNames = cast,
-                                                    imgName = pickedImageLabel
-                                                )
-                                            }
-                                            activeSteps = activeSteps + appended
+                                            val next = currentStep + 1
+                                            currentStep = next
+                                            val topic = storyPrompt.trim().ifBlank { "New Cartoon Story" }
+                                            val cast = characters.joinToString(", ") { it.name }.ifBlank { "Main Cast" }
+                                            stepsList = stepsList + makeStep(
+                                                stepNum = next,
+                                                topic = topic,
+                                                cast = cast,
+                                                imgName = pickedImageLabel
+                                            )
                                         },
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9333EA)),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("${s.nextStepBtn} (${currentStepCursor + 1}/$targetStepsCount)", fontWeight = FontWeight.Bold)
+                                        Text("Next Step (${currentStep + 1}/$targetSteps)", fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
                         }
 
-                        items(activeSteps) { item ->
-                            StudioPanelCard {
+                        items(stepsList) { step ->
+                            StudioCardBox {
                                 Text(
-                                    text = item.stepTitle,
+                                    text = step.title,
                                     color = Color(0xFFC084FC),
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = item.scenePlan,
+                                    text = step.scene,
                                     color = Color(0xFFE2E8F0),
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = item.dialogueLine,
+                                    text = step.dialogue,
                                     color = Color(0xFF93C5FD),
                                     style = MaterialTheme.typography.bodyMedium
                                 )
@@ -542,9 +463,9 @@ fun BmAiStudioMain() {
                         modifier = Modifier.fillMaxSize()
                     ) {
                         item {
-                            StudioPanelCard {
+                            StudioCardBox {
                                 Text(
-                                    text = s.charSectionTitle,
+                                    text = "Cartoon Character Studio",
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.titleMedium
@@ -553,7 +474,7 @@ fun BmAiStudioMain() {
                                 OutlinedTextField(
                                     value = charName,
                                     onValueChange = { charName = it },
-                                    label = { Text(s.charNameLabel, color = Color(0xFFCBD5E1)) },
+                                    label = { Text("Character Name", color = Color(0xFFCBD5E1)) },
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedTextColor = Color.White,
                                         unfocusedTextColor = Color.White,
@@ -565,9 +486,9 @@ fun BmAiStudioMain() {
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 OutlinedTextField(
-                                    value = charRole,
-                                    onValueChange = { charRole = it },
-                                    label = { Text(s.charRoleLabel, color = Color(0xFFCBD5E1)) },
+                                    value = charType,
+                                    onValueChange = { charType = it },
+                                    label = { Text("Type (Boy, Girl, Kid, Animal, Fantasy)", color = Color(0xFFCBD5E1)) },
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedTextColor = Color.White,
                                         unfocusedTextColor = Color.White,
@@ -581,7 +502,7 @@ fun BmAiStudioMain() {
                                 OutlinedTextField(
                                     value = charLook,
                                     onValueChange = { charLook = it },
-                                    label = { Text(s.charStyleLabel, color = Color(0xFFCBD5E1)) },
+                                    label = { Text("Face, Outfit & Look", color = Color(0xFFCBD5E1)) },
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedTextColor = Color.White,
                                         unfocusedTextColor = Color.White,
@@ -594,26 +515,26 @@ fun BmAiStudioMain() {
                                 Button(
                                     onClick = {
                                         if (charName.isNotBlank()) {
-                                            characters = characters + StudioCharItem(
+                                            characters = characters + StudioCharacterCard(
                                                 name = charName.trim(),
-                                                roleType = charRole.trim().ifBlank { if (isUrdu) "کردار" else "Character" },
-                                                visualStyle = charLook.trim().ifBlank { if (isUrdu) "کارٹون اسٹائل" else "Cartoon Style" }
+                                                roleType = charType.trim().ifBlank { "Character" },
+                                                visualStyle = charLook.trim().ifBlank { "Cartoon Style" }
                                             )
                                             charName = ""
-                                            charRole = ""
+                                            charType = ""
                                             charLook = ""
                                         }
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7E22CE)),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(s.saveCharBtn, fontWeight = FontWeight.Bold)
+                                    Text("Save Character", fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
 
                         items(characters) { c ->
-                            StudioPanelCard {
+                            StudioCardBox {
                                 Text(
                                     text = "${c.name} (${c.roleType})",
                                     color = Color(0xFF93C5FD),
@@ -628,93 +549,4 @@ fun BmAiStudioMain() {
 
                 else -> {
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        item {
-                            StudioPanelCard {
-                                Text(
-                                    text = if (isUrdu) "پیکیجز، ادائیگیاں اور AI APIs" else "Plans, Payments & AI APIs",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = if (isUrdu) {
-                                        "• پیکیجز: Free, Basic, Standard, Premium (ماہانہ / سالانہ)\n• پاکستان ادائیگی: Easypaisa, JazzCash, Raast ID, Meezan Bank, NayaPay\n• کہانی، تصویر، آواز، لپ سنک اور ویڈیو رینڈرنگ کے لیے AI APIs مرحلہ وار منسلک ہوں گی"
-                                    } else {
-                                        "• Plans: Free, Basic, Standard, Premium (Monthly / Yearly)\n• Pakistan Payments: Easypaisa, JazzCash, Raast ID, Meezan Bank, NayaPay\n• Story, Image, Voice, Lip-Sync & Video APIs connect in upcoming phases"
-                                    },
-                                    color = Color(0xFFE2E8F0),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Button(
-                                    onClick = { credits += 50 },
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1D4ED8)),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(if (isUrdu) "ٹیسٹ کریڈٹس شامل کریں (+50)" else "Add Test Credits (+50)")
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LangPill(label: String, active: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .background(
-                color = if (active) Color.White else Color.Black.copy(alpha = 0.25f),
-                shape = RoundedCornerShape(8.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            color = if (active) Color(0xFF1E1B4B) else Color.White,
-            fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.labelMedium
-        )
-    }
-}
-
-@Composable
-private fun StudioTabChip(title: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(
-        modifier = modifier
-            .background(
-                color = if (selected) Color(0xFF2563EB) else Color(0xFF222746),
-                shape = RoundedCornerShape(10.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = title,
-            color = if (selected) Color.White else Color(0xFFCBD5E1),
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            style = MaterialTheme.typography.labelLarge
-        )
-    }
-}
-
-@Composable
-private fun StudioPanelCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF171B36)),
-        shape = RoundedCornerShape(14.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(14.dp), content = content)
-    }
-}
+                        verticalArrangement = Arrangement.spacedBy(12.
