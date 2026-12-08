@@ -1,23 +1,339 @@
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <application
-        android:allowBackup="true"
-        android:label="BM AI STUDIO"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:supportsRtl="true">
+package com.bm.aistudio
 
-        <activity
-            android:name=".MainActivity"
-            android:exported="true">
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme {
+                BMStudioScreen()
+            }
+        }
+    }
+}
 
-        </activity>
+@Composable
+fun BMStudioScreen() {
+    var selectedScreen by remember {
+        mutableStateOf<String?>(null)
+    }
 
-    </application>
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        if (selectedScreen == "Write AI Story") {
+            StoryWriterScreen(
+                onBack = { selectedScreen = null }
+            )
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(modifier = Modifier.height(25.dp))
 
-</manifest>
+                Text(
+                    "BM AI STUDIO",
+                    fontSize = 30.sp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Text("Your AI Cartoon & Video Studio")
+
+                Spacer(modifier = Modifier.height(30.dp))
+
+                Text(
+                    "Welcome to BM AI STUDIO",
+                    fontSize = 21.sp
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                StudioButton("Write AI Story") {
+                    selectedScreen = "Write AI Story"
+                }
+
+                StudioButton("Create Cartoon") {
+                    selectedScreen = "Create Cartoon"
+                }
+
+                StudioButton("AI Voice") {
+                    selectedScreen = "AI Voice"
+                }
+
+                StudioButton("Lip Sync") {
+                    selectedScreen = "Lip Sync"
+                }
+
+                StudioButton("Video Editor") {
+                    selectedScreen = "Video Editor"
+                }
+
+                StudioButton("My Projects") {
+                    selectedScreen = "My Projects"
+                }
+
+                StudioButton("Account & Settings") {
+                    selectedScreen = "Account & Settings"
+                }
+
+                Spacer(modifier = Modifier.height(25.dp))
+
+                Text("Create Your Story. Bring It to Life.")
+            }
+        }
+    }
+}
+
+@Composable
+fun StoryWriterScreen(onBack: () -> Unit) {
+    var topic by remember { mutableStateOf("") }
+    var language by remember { mutableStateOf("Urdu") }
+    var length by remember { mutableStateOf("Short") }
+    var story by remember { mutableStateOf("") }
+
+    val context = LocalContext.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(modifier = Modifier.height(15.dp))
+
+        Text(
+            "AI STORY WRITER",
+            fontSize = 27.sp,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text("Create Your Own Story", fontSize = 18.sp)
+
+        Spacer(modifier = Modifier.height(25.dp))
+
+        OutlinedTextField(
+            value = topic,
+            onValueChange = {
+                topic = it
+                story = ""
+            },
+            label = { Text("Enter Story Topic") },
+            placeholder = { Text("Example: Magical Forest") },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 3
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text("Select Language", fontSize = 17.sp)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Button(
+                onClick = {
+                    language = "Urdu"
+                    story = ""
+                },
+                modifier = Modifier.weight(1f),
+                enabled = language != "Urdu"
+            ) {
+                Text("Urdu")
+            }
+
+            Button(
+                onClick = {
+                    language = "English"
+                    story = ""
+                },
+                modifier = Modifier.weight(1f),
+                enabled = language != "English"
+            ) {
+                Text("English")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text("Select Story Length", fontSize = 17.sp)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            listOf("Short", "Medium", "Long").forEach { option ->
+                Button(
+                    onClick = {
+                        length = option
+                        story = ""
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = length != option
+                ) {
+                    Text(option, fontSize = 12.sp)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(25.dp))
+
+        Button(
+            onClick = {
+                if (topic.isBlank()) {
+                    Toast.makeText(
+                        context,
+                        "Please enter a story topic",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    val ending = when (length) {
+                        "Medium" -> if (language == "Urdu") {
+                            "\n\nاس سفر میں اسے نئی مشکلات کا سامنا کرنا پڑا، لیکن اس نے ہمت اور دوستی کی مدد سے کامیابی حاصل کی۔"
+                        } else {
+                            "\n\nDuring this journey, new challenges appeared, but courage and friendship helped overcome them."
+                        }
+
+                        "Long" -> if (language == "Urdu") {
+                            "\n\nاس سفر میں کئی نئے کردار ملے۔ سب نے مل کر مشکلات کا مقابلہ کیا۔ آخرکار خوشی اور محبت نے سب کے دل جیت لیے۔"
+                        } else {
+                            "\n\nMany new characters joined the journey. Together they faced challenges and discovered the power of kindness and friendship."
+                        }
+
+                        else -> ""
+                    }
+
+                    story = if (language == "Urdu") {
+                        """
+                        کہانی: $topic
+
+                        ایک دفعہ کا ذکر ہے کہ $topic کے بارے میں ایک دلچسپ واقعہ پیش آیا۔
+
+                        اس کہانی کا مرکزی کردار ایک بہادر اور ذہین شخص تھا۔ اس نے بہت سی مشکلات کا سامنا کیا، لیکن ہمت نہیں ہاری۔
+
+                        اپنی سمجھداری اور محنت سے اس نے تمام مشکلات کا حل تلاش کر لیا۔
+
+                        سبق: ہمیشہ ہمت، محنت اور اچھائی کا راستہ اختیار کرنا چاہیے۔
+                        """.trimIndent() + ending
+                    } else {
+                        """
+                        Story: $topic
+
+                        Once upon a time, there was an interesting adventure about $topic.
+
+                        The main character was brave and intelligent. They faced many challenges but never gave up.
+
+                        With courage and hard work, they found a way to overcome their difficulties.
+
+                        Moral: Always choose courage, kindness and hard work.
+                        """.trimIndent() + ending
+                    }
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(55.dp)
+        ) {
+            Text("Generate Story", fontSize = 17.sp)
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        if (story.isNotEmpty()) {
+            Text(
+                "Your Story Preview",
+                fontSize = 21.sp,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = story,
+                    modifier = Modifier.padding(16.dp),
+                    fontSize = 16.sp,
+                    lineHeight = 25.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.height(15.dp))
+
+            Button(
+                onClick = {
+                    val clipboard = context.getSystemService(
+                        Context.CLIPBOARD_SERVICE
+                    ) as ClipboardManager
+
+                    clipboard.setPrimaryClip(
+                        ClipData.newPlainText("Story", story)
+                    )
+
+                    Toast.makeText(
+                        context,
+                        "Story copied!",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Copy Story")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        OutlinedButton(
+            onClick = onBack,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Back to Home")
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+    }
+}
+
+@Composable
+fun StudioButton(
+    title: String,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .height(55.dp)
+    ) {
+        Text(title, fontSize = 16.sp)
+    }
+}
