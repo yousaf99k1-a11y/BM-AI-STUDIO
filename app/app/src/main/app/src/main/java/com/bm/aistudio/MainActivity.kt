@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -28,6 +28,10 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun BMStudioScreen() {
+    var selectedScreen by remember {
+        mutableStateOf<String?>(null)
+    }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
@@ -54,33 +58,100 @@ fun BMStudioScreen() {
 
             Spacer(modifier = Modifier.height(30.dp))
 
-            StudioButton("Write AI Story")
-            StudioButton("Create Cartoon")
-            StudioButton("AI Voice")
-            StudioButton("Lip Sync")
-            StudioButton("Video Editor")
-            StudioButton("My Projects")
-            StudioButton("Account & Settings")
+            if (selectedScreen == null) {
 
-            Spacer(modifier = Modifier.height(25.dp))
+                Text(
+                    text = "Welcome to BM AI STUDIO",
+                    fontSize = 21.sp
+                )
 
-            Text(
-                text = "Create Your Story. Bring It to Life.",
-                fontSize = 16.sp
-            )
+                Spacer(modifier = Modifier.height(20.dp))
+
+                StudioButton("Write AI Story") {
+                    selectedScreen = "Write AI Story"
+                }
+
+                StudioButton("Create Cartoon") {
+                    selectedScreen = "Create Cartoon"
+                }
+
+                StudioButton("AI Voice") {
+                    selectedScreen = "AI Voice"
+                }
+
+                StudioButton("Lip Sync") {
+                    selectedScreen = "Lip Sync"
+                }
+
+                StudioButton("Video Editor") {
+                    selectedScreen = "Video Editor"
+                }
+
+                StudioButton("My Projects") {
+                    selectedScreen = "My Projects"
+                }
+
+                StudioButton("Account & Settings") {
+                    selectedScreen = "Account & Settings"
+                }
+
+                Spacer(modifier = Modifier.height(25.dp))
+
+                Text(
+                    text = "Create Your Story. Bring It to Life.",
+                    fontSize = 16.sp
+                )
+
+            } else {
+
+                Text(
+                    text = selectedScreen!!,
+                    fontSize = 25.sp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Spacer(modifier = Modifier.height(25.dp))
+
+                Text(
+                    text = "Welcome to ${selectedScreen}!",
+                    fontSize = 18.sp
+                )
+
+                Spacer(modifier = Modifier.height(15.dp))
+
+                Text(
+                    text = "This section is ready for the next development step.",
+                    fontSize = 15.sp
+                )
+
+                Spacer(modifier = Modifier.height(30.dp))
+
+                Button(
+                    onClick = { selectedScreen = null },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Back to Home")
+                }
+            }
         }
     }
 }
 
 @Composable
-fun StudioButton(title: String) {
+fun StudioButton(
+    title: String,
+    onClick: () -> Unit
+) {
     Button(
-        onClick = { },
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp)
             .height(55.dp)
     ) {
-        Text(text = title, fontSize = 16.sp)
+        Text(
+            text = title,
+            fontSize = 16.sp
+        )
     }
 }
