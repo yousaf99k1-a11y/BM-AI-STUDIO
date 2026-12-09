@@ -1,817 +1,438 @@
-package com.bm.aistudio
-
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-
-data class StoryStepCard(
-    val stepNumber: Int,
-    val title: String,
-    val scene: String,
-    val dialogue: String
-)
-
-data class StudioCharacterCard(
-    val name: String,
-    val roleType: String,
-    val visualStyle: String
-)
-
-private data class SubscriptionTier(
-    val name: String,
-    val pricePkr: Int,
-    val dailyLimit: Int,
-    val bonusCredits: Int
-)
-
-class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContent {
-            MaterialTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = Color(0xFF0E1022)
-                ) {
-                    BmAiStudioScreen()
-                }
-            }
-        }
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BM AI STUDIO</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0b0e17; color: #ffffff; padding: 14px; }
+    .header {
+      background: linear-gradient(135deg, #2b4eff, #7a28ff);
+      padding: 16px;
+      border-radius: 16px;
+      margin-bottom: 14px;
     }
-}
+    .header-top { display: flex; justify-content: space-between; align-items: center; }
+    .title { font-size: 20px; font-weight: 800; letter-spacing: 0.5px; }
+    .subtitle { font-size: 12px; opacity: 0.9; margin-top: 4px; }
+    .badges { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .badge {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge.admin { background: #10b981; color: #052e16; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 10px 6px;
+      background: #171c2c;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid #262e45;
+    }
+    .tab.active { background: #2563eb; border-color: #3b82f6; }
+    .card {
+      background: #141927;
+      border: 1px solid #232b42;
+      border-radius: 16px;
+      padding: 15px;
+      margin-bottom: 14px;
+    }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #cbd5e1; }
+    input[type="text"], textarea {
+      width: 100%;
+      background: #0d111c;
+      border: 1px solid #2c3654;
+      color: #fff;
+      padding: 11px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    textarea { min-height: 85px; resize: vertical; }
+    .file-box {
+      border: 1px dashed #4f46e5;
+      padding: 12px;
+      border-radius: 10px;
+      text-align: center;
+      margin-bottom: 12px;
+      background: #101524;
+    }
+    .preview-img {
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin-top: 8px;
+      border: 2px solid #3b82f6;
+      display: none;
+    }
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(90deg, #2563eb, #7c3aed);
+      margin-top: 4px;
+    }
+    .btn.secondary { background: #1e293b; border: 1px solid #334155; margin-top: 8px; font-size: 13px; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .series-status {
+      background: #1a2236;
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      border-left: 4px solid #8b5cf6;
+    }
+    .video-output {
+      display: none;
+      margin-top: 14px;
+      background: #0d111c;
+      border: 1px solid #3b82f6;
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .video-frame {
+      width: 100%;
+      height: 190px;
+      background: #000;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    .video-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.75;
+    }
+    .video-overlay {
+      position: absolute;
+      text-align: center;
+      padding: 10px;
+      background: rgba(0,0,0,0.65);
+      border-radius: 10px;
+    }
+    .plan-card {
+      background: #1a2236;
+      border: 1px solid #2e3a59;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .price-tag {
+      background: #2563eb;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
 
-@Composable
-fun BmAiStudioScreen() {
-    // اپنے پیمنٹ نمبرز بعد میں یہاں اپڈیٹ کر سکتے ہیں
-    val easypaisaAccount = "03XX-XXXXXXX (Your Name)"
-    val jazzcashAccount = "03XX-XXXXXXX (Your Name)"
-    val raastIdAccount = "03XX-XXXXXXX / Raast ID"
-    val meezanBankAccount = "Meezan Bank - Account / IBAN"
-    val nayapayAccount = "03XX-XXXXXXX (NayaPay)"
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="title">BM AI STUDIO</div>
+        <div class="subtitle">Cartoon Character Series & Video Generator</div>
+      </div>
+      <span class="badge admin" id="modeBadge" onclick="toggleMode()">Owner: Unlimited</span>
+    </div>
+    <div class="badges">
+      <span class="badge" id="creditBadge">Credits: Unlimited (Admin)</span>
+      <span class="badge" id="epBadge">Episode: 1 / 100</span>
+    </div>
+  </div>
 
-    val plans = remember {
-        listOf(
-            SubscriptionTier("Basic", 999, 10, 150),
-            SubscriptionTier("Standard", 2499, 25, 400),
-            SubscriptionTier("Premium", 4999, 60, 1000)
-        )
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('studio', this)">Video Studio</div>
+    <div class="tab" onclick="switchTab('history', this)">Saved Episodes</div>
+    <div class="tab" onclick="switchTab('plans', this)">Plans (Rs. 50-100)</div>
+  </div>
+
+  <!-- TAB 1: ONE-CLICK VIDEO STUDIO -->
+  <div id="tab-studio">
+    <div class="card">
+      <div class="series-status" id="seriesInfo">
+        <strong>Active Series:</strong> <span id="activeSeriesName">New Series (Not Started)</span><br>
+        <small style="color:#94a3b8;" id="lastSummary">Character ki photo aur pehli story likh kar start karein.</small>
+      </div>
+
+      <label>1. Character Picture Select Karein (Permanent Memory)</label>
+      <div class="file-box">
+        <input type="file" id="charImgInput" accept="image/*" onchange="handleImageUpload(event)" style="color:#cbd5e1; font-size:13px;" />
+        <br>
+        <img id="charPreview" class="preview-img" alt="Character" />
+      </div>
+
+      <label>2. Series / Character Name</label>
+      <input type="text" id="seriesName" placeholder="Maslan: Golden Sheru" />
+
+      <label>3. Story Idea / Aaj ka Scene (Agli baar khali chhor sakte hain)</label>
+      <textarea id="storyPrompt" placeholder="Pehli baar story likhein. Agle din sirf Generate dabane par pichli story se agla episode khud ban jayega..."></textarea>
+
+      <button class="btn" id="generateBtn" onclick="generateEpisodeVideo()">GO / GENERATE EPISODE VIDEO</button>
+      <button class="btn secondary" onclick="resetSeries()">New Series Shuru Karein (Reset)</button>
+
+      <!-- VIDEO RESULT BOX -->
+      <div class="video-output" id="videoOutput">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong id="outEpTitle" style="color:#60a5fa;">Episode 1 Ready!</strong>
+          <span style="font-size:12px; color:#10b981;">✔ Saved in Series</span>
+        </div>
+        <div class="video-frame">
+          <img id="outCharImg" src="" alt="Scene" />
+          <div class="video-overlay">
+            <div style="font-size:14px; font-weight:700;" id="outSceneCaption">Generating Video Scene...</div>
+            <div style="font-size:11px; color:#cbd5e1; margin-top:4px;">▶ Playing Cartoon Preview</div>
+          </div>
+        </div>
+        <p id="outFullScript" style="font-size:13px; color:#e2e8f0; line-height:1.5; margin-bottom:10px;"></p>
+        <button class="btn" style="background:#059669;" onclick="prepareNextDay()">Agle Din ka Episode Tayyar Karein (+1)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: SAVED EPISODES -->
+  <div id="tab-history" class="hidden">
+    <div class="card">
+      <h3 style="margin-bottom:10px; font-size:16px;">Series History (1 - 100 Episodes)</h3>
+      <div id="episodeList" style="font-size:13px; color:#cbd5e1;">Abhi tak koi episode generate nahi hua.</div>
+    </div>
+  </div>
+
+  <!-- TAB 3: CUSTOMER PLANS (RS 50 - RS 100 ONLY) -->
+  <div id="tab-plans" class="hidden">
+    <div class="card">
+      <h3 style="margin-bottom:6px; font-size:16px;">Customer Rates (Rs. 50 - Rs. 100)</h3>
+      <p style="font-size:12px; color:#94a3b8; margin-bottom:12px;">Admin account par sab kuch Free hai. Customers ke liye maximum rate Rs. 100 rakha gaya hai:</p>
+
+      <div class="plan-card">
+        <div>
+          <strong>Starter Pack</strong><br>
+          <small style="color:#94a3b8;">10 Cartoon Video Episodes</small>
+        </div>
+        <div class="price-tag">Rs. 50</div>
+      </div>
+
+      <div class="plan-card">
+        <div>
+          <strong>Standard Pack</strong><br>
+          <small style="color:#94a3b8;">20 Cartoon Video Episodes</small>
+        </div>
+        <div class="price-tag">Rs. 75</div>
+      </div>
+
+      <div class="plan-card">
+        <div>
+          <strong>Max Series Pack</strong><br>
+          <small style="color:#94a3b8;">35 Cartoon Video Episodes (Max Rate)</small>
+        </div>
+        <div class="price-tag">Rs. 100</div>
+      </div>
+
+      <p style="font-size:12px; color:#cbd5e1; margin-top:10px;">
+        <strong>Payment Methods:</strong> Easypaisa, JazzCash, NayaPay, Raast
+      </p>
+    </div>
+  </div>
+
+  <script>
+    let isAdmin = true;
+    let customerCredits = 10;
+    let seriesData = JSON.parse(localStorage.getItem('bm_series_data')) || {
+      name: '',
+      image: '',
+      currentEp: 1,
+      episodes: []
+    };
+
+    function initApp() {
+      if (seriesData.name) {
+        document.getElementById('seriesName').value = seriesData.name;
+        document.getElementById('activeSeriesName').innerText = seriesData.name + " (Episode " + seriesData.currentEp + "/100)";
+      }
+      if (seriesData.image) {
+        const img = document.getElementById('charPreview');
+        img.src = seriesData.image;
+        img.style.display = 'inline-block';
+      }
+      if (seriesData.episodes.length > 0) {
+        const last = seriesData.episodes[seriesData.episodes.length - 1];
+        document.getElementById('lastSummary').innerText = "Pichla Episode (" + last.ep + "): " + last.text.substring(0, 75) + "...";
+      }
+      updateBadges();
+      renderHistory();
     }
 
-    var isUrduText by remember { mutableStateOf(false) }
-    var selectedTab by remember { mutableIntStateOf(0) }
-
-    var storyPrompt by remember { mutableStateOf("") }
-    var imageRefNote by remember { mutableStateOf("") }
-    var targetSteps by remember { mutableIntStateOf(10) }
-    var noticeText by remember { mutableStateOf<String?>(null) }
-
-    var activePlanName by remember { mutableStateOf("Free Plan") }
-    var isFreeUserMode by remember { mutableStateOf(false) }
-    var baseDailyCap by remember { mutableIntStateOf(5) }
-    var customExtraDailyLimit by remember { mutableIntStateOf(0) }
-    var storiesCreatedToday by remember { mutableIntStateOf(0) }
-
-    val effectiveDailyCap = baseDailyCap + customExtraDailyLimit
-
-    var selectedPlan by remember { mutableStateOf(plans.first()) }
-    var selectedMethod by remember { mutableStateOf("Easypaisa") }
-    var trxIdInput by remember { mutableStateOf("") }
-    var paymentStatusMsg by remember { mutableStateOf<String?>(null) }
-
-    var adminPinInput by remember { mutableStateOf("") }
-    var isAdminUnlocked by remember { mutableStateOf(false) }
-    var customLimitAddInput by remember { mutableStateOf("10") }
-    var customCreditsAddInput by remember { mutableStateOf("100") }
-
-    var stepsList by remember { mutableStateOf<List<StoryStepCard>>(emptyList()) }
-    var currentStep by remember { mutableIntStateOf(0) }
-
-    var charName by remember { mutableStateOf("") }
-    var charType by remember { mutableStateOf("") }
-    var charLook by remember { mutableStateOf("") }
-    var characters by remember {
-        mutableStateOf(
-            listOf(
-                StudioCharacterCard("Sheru", "Animal / Hero", "Golden coat, blue scarf, expressive eyes"),
-                StudioCharacterCard("Ali", "Boy", "School jacket, backpack, friendly look")
-            )
-        )
+    function toggleMode() {
+      isAdmin = !isAdmin;
+      updateBadges();
     }
 
-    var credits by remember { mutableIntStateOf(270) }
+    function updateBadges() {
+      const modeBadge = document.getElementById('modeBadge');
+      const creditBadge = document.getElementById('creditBadge');
+      const epBadge = document.getElementById('epBadge');
+      epBadge.innerText = "Episode: " + seriesData.currentEp + " / 100";
 
-    fun makeStep(stepNum: Int, topic: String, cast: String, imgNote: String): StoryStepCard {
-        val imgSuffix = if (imgNote.isNotBlank()) " | Image Ref: $imgNote" else ""
-        return if (isUrduText) {
-            StoryStepCard(
-                stepNumber = stepNum,
-                title = "مرحلہ $stepNum از $targetSteps — $topic",
-                scene = "سین: کردار ($cast) مرحلہ $stepNum میں حرکت اور ایکشن کرتے ہیں$imgSuffix۔",
-                dialogue = "ڈائیلاگ: \"$topic کے مرحلہ $stepNum میں ہم اپنا اگلا قدم اٹھاتے ہیں۔\""
-            )
+      if (isAdmin) {
+        modeBadge.innerText = "Owner: Unlimited";
+        modeBadge.style.background = "#10b981";
+        creditBadge.innerText = "Credits: Unlimited (Admin)";
+      } else {
+        modeBadge.innerText = "Customer View";
+        modeBadge.style.background = "#f59e0b";
+        creditBadge.innerText = "Credits: " + customerCredits;
+      }
+    }
+
+    function switchTab(tabName, el) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('tab-studio').classList.add('hidden');
+      document.getElementById('tab-history').classList.add('hidden');
+      document.getElementById('tab-plans').classList.add('hidden');
+      document.getElementById('tab-' + tabName).classList.remove('hidden');
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        seriesData.image = e.target.result;
+        const img = document.getElementById('charPreview');
+        img.src = seriesData.image;
+        img.style.display = 'inline-block';
+        saveSeries();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function generateEpisodeVideo() {
+      const nameInput = document.getElementById('seriesName').value.trim();
+      const promptInput = document.getElementById('storyPrompt').value.trim();
+
+      if (!seriesData.image) {
+        alert("Pehle character ki picture select karein!");
+        return;
+      }
+      if (!nameInput && !seriesData.name) {
+        alert("Series ya character ka naam likhein!");
+        return;
+      }
+      if (!isAdmin && customerCredits <= 0) {
+        alert("Credits khatam ho gaye hain. Rs. 50 se Rs. 100 wala plan lein.");
+        return;
+      }
+      if (seriesData.currentEp > 100) {
+        alert("Is series ke 100 episodes mukammal ho chuke hain!");
+        return;
+      }
+
+      const btn = document.getElementById('generateBtn');
+      btn.disabled = true;
+      btn.innerText = "Video Ban Rahi Hai... Intezar Karein";
+
+      if (nameInput) seriesData.name = nameInput;
+
+      setTimeout(() => {
+        const epNum = seriesData.currentEp;
+        let generatedStory = "";
+
+        if (epNum === 1) {
+          generatedStory = promptInput
+            ? `${seriesData.name} ki kahani shuru hoti hai: ${promptInput}. Pehle din ${seriesData.name} ne apne naye safar ka aaghaz kiya.`
+            : `${seriesData.name} jungle mein ek naye mission par nikalta hai aur apne doston ke sath mil kar pehla qadam uthata hai.`;
         } else {
-            StoryStepCard(
-                stepNumber = stepNum,
-                title = "Step $stepNum of $targetSteps — $topic",
-                scene = "Scene: Characters ($cast) move and act in Step $stepNum$imgSuffix.",
-                dialogue = "Dialogue: \"In Step $stepNum of $topic, let's continue our adventure.\""
-            )
-        }
-    }
-
-    val headerGradient = Brush.horizontalGradient(
-        colors = listOf(Color(0xFF1D4ED8), Color(0xFF7E22CE))
-    )
-
-    Column(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(headerGradient)
-                .padding(horizontal = 16.dp, vertical = 16.dp)
-        ) {
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "BM AI STUDIO",
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Text(
-                            text = "Cartoon, Story, Voice & Video Studio",
-                            color = Color(0xFFE0E7FF),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        EnglishPillButton(
-                            label = "English",
-                            selected = !isUrduText,
-                            onClick = { isUrduText = false }
-                        )
-                        EnglishPillButton(
-                            label = "Urdu Text",
-                            selected = isUrduText,
-                            onClick = { isUrduText = true }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        color = Color.White.copy(alpha = 0.16f),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Text(
-                            text = "Credits: $credits",
-                            color = Color.White,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-
-                    val modeBadge = if (!isFreeUserMode) {
-                        "Owner Mode: Unlimited"
-                    } else {
-                        "$activePlanName: $storiesCreatedToday/$effectiveDailyCap Today"
-                    }
-                    Surface(
-                        color = Color.Black.copy(alpha = 0.25f),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Text(
-                            text = modeBadge,
-                            color = Color(0xFFE0E7FF),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                }
-            }
+          const prev = seriesData.episodes[seriesData.episodes.length - 1];
+          generatedStory = promptInput
+            ? `Episode ${epNum - 1} ke baad ab kahani aage badhti hai: ${promptInput}. ${seriesData.name} ne is naye marhale ko bhi kamyabi se paar kiya.`
+            : `Pichle episode (${epNum - 1}) ke waqiye ke baad agle din ${seriesData.name} ko ek naya raaz milta hai aur kahani agle mod par pohanch jati hai.`;
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF161933))
-                .padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            StudioNavButton("Story & Steps", selectedTab == 0, Modifier.weight(1f)) { selectedTab = 0 }
-            StudioNavButton("Characters", selectedTab == 1, Modifier.weight(1f)) { selectedTab = 1 }
-            StudioNavButton("Plans & Pay", selectedTab == 2, Modifier.weight(1f)) { selectedTab = 2 }
-        }
+        seriesData.episodes.push({
+          ep: epNum,
+          text: generatedStory,
+          date: new Date().toLocaleDateString()
+        });
 
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .padding(14.dp)
-        ) {
-            when (selectedTab) {
-                0 -> {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        item {
-                            StudioPipelineDiagram()
-                        }
+        if (!isAdmin) customerCredits -= 1;
 
-                        item {
-                            StudioCardBox {
-                                OutlinedTextField(
-                                    value = storyPrompt,
-                                    onValueChange = { storyPrompt = it },
-                                    label = { Text("Story Idea (Type or Keyboard Mic)", color = Color(0xFFCBD5E1)) },
-                                    placeholder = { Text("Example: Golden Sheru cartoon adventure", color = Color(0xFF94A3B8)) },
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedTextColor = Color.White,
-                                        unfocusedTextColor = Color.White,
-                                        focusedBorderColor = Color(0xFF60A5FA),
-                                        unfocusedBorderColor = Color(0xFF475569)
-                                    ),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    minLines = 2
-                                )
+        document.getElementById('outEpTitle').innerText = `${seriesData.name} - Episode ${epNum} / 100`;
+        document.getElementById('outCharImg').src = seriesData.image;
+        document.getElementById('outSceneCaption').innerText = `${seriesData.name} | Episode ${epNum} Video Scene`;
+        document.getElementById('outFullScript').innerText = generatedStory;
+        document.getElementById('videoOutput').style.display = 'block';
 
-                                Spacer(modifier = Modifier.height(8.dp))
+        seriesData.currentEp = epNum + 1;
+        saveSeries();
+        updateBadges();
+        renderHistory();
 
-                                OutlinedTextField(
-                                    value = imageRefNote,
-                                    onValueChange = { imageRefNote = it },
-                                    label = { Text("Image / Scene Reference (Optional)", color = Color(0xFFCBD5E1)) },
-                                    placeholder = { Text("Example: Forest river scene with Sheru", color = Color(0xFF94A3B8)) },
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedTextColor = Color.White,
-                                        unfocusedTextColor = Color.White,
-                                        focusedBorderColor = Color(0xFFA855F7),
-                                        unfocusedBorderColor = Color(0xFF475569)
-                                    ),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    singleLine = true
-                                )
+        document.getElementById('activeSeriesName').innerText = `${seriesData.name} (Next: Episode ${seriesData.currentEp}/100)`;
+        document.getElementById('lastSummary').innerText = "Aakhri Episode (" + epNum + "): " + generatedStory.substring(0, 75) + "...";
+        document.getElementById('storyPrompt').value = "";
 
-                                if (noticeText != null) {
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = noticeText!!,
-                                        color = Color(0xFFFBBF24),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                Text(
-                                    text = "Total Steps: $targetSteps",
-                                    color = Color(0xFFE2E8F0),
-                                    fontWeight = FontWeight.Medium,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Row(
-                                    modifier = Modifier.padding(top = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    listOf(10, 20, 30).forEach { count ->
-                                        Button(
-                                            onClick = { targetSteps = count },
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = if (targetSteps == count) Color(0xFF7E22CE) else Color(0xFF262B4D)
-                                            )
-                                        ) {
-                                            Text("$count Steps")
-                                        }
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(14.dp))
-
-                                Button(
-                                    onClick = {
-                                        if (isFreeUserMode && storiesCreatedToday >= effectiveDailyCap) {
-                                            noticeText = "Daily limit ($effectiveDailyCap/day) reached. Upgrade plan or boost limit in Plans & Pay."
-                                            return@Button
-                                        }
-                                        val topic = storyPrompt.trim().ifBlank { "New Cartoon Story" }
-                                        val cast = characters.joinToString(", ") { it.name }.ifBlank { "Main Cast" }
-                                        currentStep = 1
-                                        stepsList = listOf(
-                                            makeStep(
-                                                stepNum = 1,
-                                                topic = topic,
-                                                cast = cast,
-                                                imgNote = imageRefNote.trim()
-                                            )
-                                        )
-                                        storiesCreatedToday += 1
-                                        noticeText = null
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text("GO / RUN STORY", fontWeight = FontWeight.Bold)
-                                }
-
-                                if (stepsList.isNotEmpty() && currentStep < targetSteps) {
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    Button(
-                                        onClick = {
-                                            val next = currentStep + 1
-                                            currentStep = next
-                                            val topic = storyPrompt.trim().ifBlank { "New Cartoon Story" }
-                                            val cast = characters.joinToString(", ") { it.name }.ifBlank { "Main Cast" }
-                                            stepsList = stepsList + makeStep(
-                                                stepNum = next,
-                                                topic = topic,
-                                                cast = cast,
-                                                imgNote = imageRefNote.trim()
-                                            )
-                                        },
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9333EA)),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text("Next Step (${currentStep + 1}/$targetSteps)", fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                        }
-
-                        items(stepsList) { step ->
-                            StudioCardBox {
-                                Text(
-                                    text = step.title,
-                                    color = Color(0xFFC084FC),
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = step.scene,
-                                    color = Color(0xFFE2E8F0),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = step.dialogue,
-                                    color = Color(0xFF93C5FD),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                        }
-                    }
-                }
-
-                1 -> {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        item {
-                            StudioCardBox {
-                                Text(
-                                    text = "Cartoon Character Studio",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                OutlinedTextField(
-                                    value = charName,
-                                    onValueChange = { charName = it },
-                                    label = { Text("Character Name", color = Color(0xFFCBD5E1)) },
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedTextColor = Color.White,
-                                        unfocusedTextColor = Color.White,
-                                        focusedBorderColor = Color(0xFFA855F7),
-                                        unfocusedBorderColor = Color(0xFF475569)
-                                    ),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    singleLine = true
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                OutlinedTextField(
-                                    value = charType,
-                                    onValueChange = { charType = it },
-                                    label = { Text("Type (Boy, Girl, Kid, Animal, Fantasy)", color = Color(0xFFCBD5E1)) },
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedTextColor = Color.White,
-                                        unfocusedTextColor = Color.White,
-                                        focusedBorderColor = Color(0xFFA855F7),
-                                        unfocusedBorderColor = Color(0xFF475569)
-                                    ),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    singleLine = true
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                OutlinedTextField(
-                                    value = charLook,
-                                    onValueChange = { charLook = it },
-                                    label = { Text("Face, Outfit & Look", color = Color(0xFFCBD5E1)) },
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedTextColor = Color.White,
-                                        unfocusedTextColor = Color.White,
-                                        focusedBorderColor = Color(0xFFA855F7),
-                                        unfocusedBorderColor = Color(0xFF475569)
-                                    ),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Button(
-                                    onClick = {
-                                        if (charName.isNotBlank()) {
-                                            characters = characters + StudioCharacterCard(
-                                                name = charName.trim(),
-                                                roleType = charType.trim().ifBlank { "Character" },
-                                                visualStyle = charLook.trim().ifBlank { "Cartoon Style" }
-                                            )
-                                            charName = ""
-                                            charType = ""
-                                            charLook = ""
-                                        }
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7E22CE)),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text("Save Character", fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-
-                        items(characters) { character ->
-                            StudioCardBox {
-                                Text(
-                                    text = "${character.name} (${character.roleType})",
-                                    color = Color(0xFFC084FC),
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = character.visualStyle,
-                                    color = Color(0xFFE2E8F0),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                        }
-                    }
-                }
-
-                else -> {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        item {
-                            StudioCardBox {
-                                Text(
-                                    text = "Subscription Plans",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                plans.forEach { plan ->
-                                    val isSelected = selectedPlan == plan
-                                    Surface(
-                                        color = if (isSelected) Color(0xFF282F59) else Color(0xFF171B36),
-                                        shape = RoundedCornerShape(10.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 4.dp)
-                                            .clickable { selectedPlan = plan }
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(12.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Column {
-                                                Text(
-                                                    text = "${plan.name} — PKR ${plan.pricePkr}",
-                                                    color = Color.White,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                                Text(
-                                                    text = "${plan.dailyLimit}/day + ${plan.bonusCredits} Credits",
-                                                    color = Color(0xFF93C5FD),
-                                                    style = MaterialTheme.typography.bodySmall
-                                                )
-                                            }
-                                            if (isSelected) {
-                                                Text("Selected", color = Color(0xFFC084FC), fontWeight = FontWeight.SemiBold)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        item {
-                            StudioCardBox {
-                                Text(
-                                    text = "Payment Methods & Verification",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text("Easypaisa: $easypaisaAccount", color = Color(0xFFE2E8F0), style = MaterialTheme.typography.bodySmall)
-                                Text("JazzCash: $jazzcashAccount", color = Color(0xFFE2E8F0), style = MaterialTheme.typography.bodySmall)
-                                Text("Raast: $raastIdAccount", color = Color(0xFFE2E8F0), style = MaterialTheme.typography.bodySmall)
-                                Text("Meezan Bank: $meezanBankAccount", color = Color(0xFFE2E8F0), style = MaterialTheme.typography.bodySmall)
-                                Text("NayaPay: $nayapayAccount", color = Color(0xFFE2E8F0), style = MaterialTheme.typography.bodySmall)
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                val methods = listOf("Easypaisa", "JazzCash", "Raast", "Meezan Bank", "NayaPay")
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    methods.take(3).forEach { m ->
-                                        Button(
-                                            onClick = { selectedMethod = m },
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = if (selectedMethod == m) Color(0xFF2563EB) else Color(0xFF262B4D)
-                                            ),
-                                            modifier = Modifier.weight(1f),
-                                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
-                                        ) {
-                                            Text(m, style = MaterialTheme.typography.labelSmall)
-                                        }
-                                    }
-                                }
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    methods.drop(3).forEach { m ->
-                                        Button(
-                                            onClick = { selectedMethod = m },
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = if (selectedMethod == m) Color(0xFF2563EB) else Color(0xFF262B4D)
-                                            ),
-                                            modifier = Modifier.weight(1f),
-                                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
-                                        ) {
-                                            Text(m, style = MaterialTheme.typography.labelSmall)
-                                        }
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                OutlinedTextField(
-                                    value = trxIdInput,
-                                    onValueChange = { trxIdInput = it },
-                                    label = { Text("Transaction ID (Trx ID)", color = Color(0xFFCBD5E1)) },
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedTextColor = Color.White,
-                                        unfocusedTextColor = Color.White,
-                                        focusedBorderColor = Color(0xFF60A5FA),
-                                        unfocusedBorderColor = Color(0xFF475569)
-                                    ),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    singleLine = true
-                                )
-
-                                Spacer(modifier = Modifier.height(10.dp))
-
-                                Button(
-                                    onClick = {
-                                        if (trxIdInput.isBlank()) {
-                                            paymentStatusMsg = "Please enter Transaction ID first."
-                                        } else {
-                                            activePlanName = selectedPlan.name
-                                            baseDailyCap = selectedPlan.dailyLimit
-                                            credits += selectedPlan.bonusCredits
-                                            paymentStatusMsg = "Submitted via $selectedMethod (Trx: ${trxIdInput.trim()}). ${selectedPlan.name} activated!"
-                                            trxIdInput = ""
-                                        }
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7E22CE)),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text("Activate Selected Plan", fontWeight = FontWeight.Bold)
-                                }
-
-                                if (paymentStatusMsg != null) {
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(paymentStatusMsg!!, color = Color(0xFF4ADE80), style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
-                        }
-
-                        item {
-                            StudioCardBox {
-                                Text(
-                                    text = "Owner / Mode Controls",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Button(
-                                        onClick = { isFreeUserMode = false },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (!isFreeUserMode) Color(0xFF2563EB) else Color(0xFF262B4D)
-                                        ),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text("Owner Mode")
-                                    }
-                                    Button(
-                                        onClick = { isFreeUserMode = true },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (isFreeUserMode) Color(0xFF7E22CE) else Color(0xFF262B4D)
-                                        ),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text("User Limit Mode")
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(10.dp))
-
-                                OutlinedTextField(
-                                    value = adminPinInput,
-                                    onValueChange = { adminPinInput = it },
-                                    label = { Text("Admin PIN (Demo: 1234)", color = Color(0xFFCBD5E1)) },
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedTextColor = Color.White,
-                                        unfocusedTextColor = Color.White,
-                                        focusedBorderColor = Color(0xFFA855F7),
-                                        unfocusedBorderColor = Color(0xFF475569)
-                                    ),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    singleLine = true
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Button(
-                                    onClick = { isAdminUnlocked = adminPinInput.trim() == "1234" },
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF334155)),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(if (isAdminUnlocked) "Admin Unlocked" else "Unlock Admin Boost")
-                                }
-
-                                if (isAdminUnlocked) {
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        OutlinedTextField(
-                                            value = customLimitAddInput,
-                                            onValueChange = { customLimitAddInput = it },
-                                            label = { Text("+Daily Cap", color = Color(0xFFCBD5E1)) },
-                                            colors = OutlinedTextFieldDefaults.colors(
-                                                focusedTextColor = Color.White,
-                                                unfocusedTextColor = Color.White
-                                            ),
-                                            modifier = Modifier.weight(1f),
-                                            singleLine = true
-                                        )
-                                        OutlinedTextField(
-                                            value = customCreditsAddInput,
-                                            onValueChange = { customCreditsAddInput = it },
-                                            label = { Text("+Credits", color = Color(0xFFCBD5E1)) },
-                                            colors = OutlinedTextFieldDefaults.colors(
-                                                focusedTextColor = Color.White,
-                                                unfocusedTextColor = Color.White
-                                            ),
-                                            modifier = Modifier.weight(1f),
-                                            singleLine = true
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Button(
-                                        onClick = {
-                                            val addCap = customLimitAddInput.trim().toIntOrNull() ?: 0
-                                            val addCred = customCreditsAddInput.trim().toIntOrNull() ?: 0
-                                            customExtraDailyLimit += addCap
-                                            credits += addCred
-                                        },
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text("Apply Boost", fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        btn.disabled = false;
+        btn.innerText = "GO / GENERATE EPISODE VIDEO";
+      }, 1200);
     }
-}
 
-@Composable
-private fun EnglishPillButton(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Surface(
-        color = if (selected) Color.White else Color.White.copy(alpha = 0.16f),
-        shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.clickable(onClick = onClick)
-    ) {
-        Text(
-            text = label,
-            color = if (selected) Color(0xFF1E1B4B) else Color.White,
-            fontWeight = FontWeight.SemiBold,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-        )
+    function prepareNextDay() {
+      document.getElementById('videoOutput').style.display = 'none';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-}
 
-@Composable
-private fun StudioNavButton(
-    title: String,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Button(
-        onClick = onClick,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (selected) Color(0xFF2563EB) else Color(0xFF222746)
-        ),
-        shape = RoundedCornerShape(10.dp),
-        modifier = modifier
-    ) {
-        Text(
-            text = title,
-            maxLines = 1,
-            style = MaterialTheme.typography.labelLarge
-        )
+    function renderHistory() {
+      const list = document.getElementById('episodeList');
+      if (seriesData.episodes.length === 0) {
+        list.innerHTML = "Abhi tak koi episode generate nahi hua.";
+        return;
+      }
+      list.innerHTML = seriesData.episodes.slice().reverse().map(item => `
+        <div style="background:#0d111c; padding:10px; border-radius:10px; margin-bottom:8px; border-left:3px solid #2563eb;">
+          <strong>Episode ${item.ep}</strong> <small style="color:#94a3b8;">(${item.date})</small>
+          <p style="margin-top:4px; color:#e2e8f0;">${item.text}</p>
+        </div>
+      `).join('');
     }
-}
 
-@Composable
-private fun StudioCardBox(
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Surface(
-        color = Color(0xFF171B36),
-        shape = RoundedCornerShape(14.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            content = content
-        )
+    function saveSeries() {
+      localStorage.setItem('bm_series_data', JSON.stringify(seriesData));
     }
-}
 
-@Composable
-private fun StudioPipelineDiagram() {
-    StudioCardBox {
-        Text(
-            text = "Studio Pipeline",
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.titleSmall
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "Idea / Voice -> Characters -> Step Script -> Scene & Dialogue -> Voice / Video",
-            color = Color(0xFF93C5FD),
-            style = MaterialTheme.typography.bodySmall
-        )
+    function resetSeries() {
+      if (confirm("Kya aap purani series khatam kar ke nayi series shuru karna chahte hain?")) {
+        localStorage.removeItem('bm_series_data');
+        seriesData = { name: '', image: '', currentEp: 1, episodes: [] };
+        location.reload();
+      }
     }
-}
+
+    initApp();
+  </script>
+</body>
+</html>
