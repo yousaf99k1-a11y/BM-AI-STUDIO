@@ -1,182 +1,49 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#101522">
-<title>BM AI STUDIO</title>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<style>
-*{box-sizing:border-box}
-body{
- margin:0;
- padding:16px;
- background:#0e1020;
- color:white;
- font-family:Arial,sans-serif;
-}
-header{
- background:linear-gradient(120deg,#2454df,#8318c9);
- padding:22px;
- border-radius:18px;
- margin-bottom:18px;
-}
-h1{margin:0 0 8px;font-size:27px}
-p{line-height:1.5}
-.tabs{
- display:flex;
- gap:8px;
- overflow-x:auto;
- margin-bottom:18px;
-}
-.tabs button{
- min-width:110px;
- background:#252944;
-}
-.card{
- background:#191e39;
- padding:17px;
- border-radius:16px;
- margin-bottom:16px;
-}
-h2{font-size:19px}
-textarea,select{
- width:100%;
- padding:14px;
- border-radius:10px;
- border:1px solid #515a80;
- background:#11172e;
- color:white;
- margin:8px 0;
- font-size:15px;
-}
-button{
- border:0;
- border-radius:12px;
- padding:14px;
- background:#2864ed;
- color:white;
- font-size:15px;
- font-weight:bold;
- cursor:pointer;
-}
-.mainbtn{width:100%;margin-top:12px}
-.purple{background:#831bd2}
-.hidden{display:none}
-#status{
- color:#78e9b2;
- overflow-wrap:anywhere;
-}
-.credit{
- background:#5268d7;
- padding:10px;
- border-radius:10px;
- display:inline-block;
-}
-</style>
-</head>
-
-<body>
-
-<header>
-<h1>BM AI STUDIO</h1>
-<p>Cartoon, Story, Voice & Video Studio</p>
-<p class="credit">Credits: <span id="credits">270</span></p>
-</header>
-
-<div class="tabs">
-<button onclick="showTab('story')">Story & Steps</button>
-<button onclick="showTab('characters')">Characters</button>
-<button onclick="showTab('plans')">Plans & API</button>
-</div>
-
-<section id="story">
-
-<div class="card">
-<h2>Write Your Cartoon Story</h2>
-
-<textarea id="storyText" rows="6"
-placeholder="Write or paste your cartoon story idea here..."></textarea>
-
-<button class="purple" onclick="voiceInput()">Voice Input</button>
-
-<p>Daily stories count:</p>
-<select id="daily">
-<option>1 Story / Day</option>
-<option>2 Stories / Day</option>
-</select>
-
-<p>Steps / Parts:</p>
-<select id="steps">
-<option value="10">10 Steps</option>
-<option value="20">20 Steps</option>
-<option value="30">30 Steps</option>
-</select>
-
-<button class="mainbtn" onclick="createStory()">
-CREATE STORY & STEP 1
-</button>
-
-<div class="card">
-<h2>Story Result</h2>
-<p id="storyResult">Your story will appear here.</p>
-</div>
-</div>
-
-</section>
-
-<section id="characters" class="hidden">
-<div class="card">
-<h2>Cartoon Characters</h2>
-<select id="character">
-<option>Golden Sheru</option>
-<option>Lion</option>
-<option>Monkey</option>
-<option>Tiger</option>
-<option>Rabbit</option>
-<option>Custom Character</option>
-</select>
-
-<h2>Character Voice</h2>
-<select id="voice">
-<option>Male Voice</option>
-<option>Female Voice</option>
-<option>Child Voice</option>
-<option>Funny Cartoon Voice</option>
-</select>
-</div>
-</section>
-
-<section id="plans" class="hidden">
-<div class="card">
-<h2>Plans, Payments & AI APIs</h2>
-<p>Plans: Free, Basic, Standard, Premium</p>
-<p>Pakistan Payments:</p>
-<p>Easypaisa, JazzCash, Raast ID, Meezan Bank, NayaPay</p>
-<p>Story, Image, Voice, Lip-Sync and Video APIs require integration.</p>
-<button class="mainbtn" onclick="addCredits()">
-Add Test Credits (+50)
-</button>
-</div>
-</section>
-
-<div class="card">
-<h2>Generation Status</h2>
-<p id="status">Welcome to BM AI STUDIO.</p>
-</div>
-
 <script>
 const SUPABASE_URL = "https://tmscnodmsbwedgciyiaf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_oKCTGapF1cIPnkAtX2zU6g_WYD30XKZ";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const USER_KEY = "default_user";
 
 function showTab(tab){
  document.getElementById('story').classList.add('hidden');
  document.getElementById('characters').classList.add('hidden');
  document.getElementById('plans').classList.add('hidden');
  document.getElementById(tab).classList.remove('hidden');
+}
+
+async function loadCredits(){
+ const { data, error } = await supabaseClient
+  .from('user_credits')
+  .select('credits')
+  .eq('user_key', USER_KEY)
+  .single();
+
+ if(error){
+  document.getElementById('status').innerText = 'Credits load error: ' + error.message;
+  return;
+ }
+ if(data){
+  document.getElementById('credits').innerText = data.credits;
+  document.getElementById('status').innerText = 'Connected to Supabase.';
+ }
+}
+
+async function addCredits(){
+ let current = Number(document.getElementById('credits').innerText);
+ let updated = current + 50;
+
+ const { error } = await supabaseClient
+  .from('user_credits')
+  .update({ credits: updated })
+  .eq('user_key', USER_KEY);
+
+ if(error){
+  document.getElementById('status').innerText = 'Update error: ' + error.message;
+  return;
+ }
+
+ document.getElementById('credits').innerText = updated;
+ document.getElementById('status').innerText = 'Credits updated (+50) in Supabase.';
 }
 
 function createStory(){
@@ -201,13 +68,5 @@ function voiceInput(){
  'Voice input requires speech recognition integration.';
 }
 
-function addCredits(){
- let credits=Number(document.getElementById('credits').innerText);
- credits+=50;
- document.getElementById('credits').innerText=credits;
- document.getElementById('status').innerText='Test credits added.';
-}
+loadCredits();
 </script>
-
-</body>
-</html>
