@@ -1,95 +1,108 @@
-<script>
-const SUPABASE_URL = "https://wlyukqdzfjmyztjwpwfj.supabase.co";
-const SUPABASE_KEY = "Sb_publishable_HYuqQXPmDgJ1erAKT_L92A_AxkuVvE4";
-const USER_KEY = "default_user";
-var supabaseClient = null;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BM AI STUDIO</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 16px;
+      margin: 0;
+      background: #111111;
+      color: #ffffff;
+    }
+    h2 {
+      margin-top: 0;
+      color: #d4af37;
+    }
+    button, input, textarea, select {
+      margin: 6px 0;
+      padding: 10px;
+      width: 100%;
+      border-radius: 6px;
+      border: 1px solid #444444;
+      background: #222222;
+      color: #ffffff;
+      box-sizing: border-box;
+      font-size: 14px;
+    }
+    button {
+      background: #d4af37;
+      color: #000000;
+      font-weight: bold;
+      cursor: pointer;
+      border: none;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .hidden {
+      display: none;
+    }
+    .box {
+      background: #1c1c1c;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 10px;
+      border: 1px solid #2e2e2e;
+    }
+    #status {
+      background: #1a1a1a;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <h2>BM AI STUDIO</h2>
+  <p>Credits: <strong id="credits">0</strong></p>
+  <button type="button" onclick="addCredits()">+50 Credits</button>
+  <p id="status">Loading...</p>
 
-function initSupabase() {
- if (!window.supabase) {
-  document.getElementById('status').innerText = 'Supabase library not loaded.';
-  return false;
- }
- if (!supabaseClient) {
-  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
- }
- return true;
-}
+  <div class="tabs">
+    <button type="button" onclick="showTab('story')">Story</button>
+    <button type="button" onclick="showTab('characters')">Characters</button>
+    <button type="button" onclick="showTab('plans')">Plans</button>
+  </div>
 
-function showTab(tab){
- document.getElementById('story').classList.add('hidden');
- document.getElementById('characters').classList.add('hidden');
- document.getElementById('plans').classList.add('hidden');
- document.getElementById(tab).classList.remove('hidden');
-}
+  <div id="story" class="box">
+    <textarea id="storyText" rows="4" placeholder="Write your story here..."></textarea>
+    <input id="steps" type="number" value="3" min="1" />
+    <button type="button" onclick="createStory()">Create Story</button>
+    <button type="button" onclick="voiceInput()">Voice Input</button>
+    <p id="storyResult"></p>
+  </div>
 
-async function loadCredits(){
- try {
-  if (!initSupabase()) return;
+  <div id="characters" class="box hidden">
+    <p>Characters section ready.</p>
+  </div>
 
-  const { data, error } = await supabaseClient
-   .from('user_credits')
-   .select('credits')
-   .eq('user_key', USER_KEY)
-   .single();
+  <div id="plans" class="box hidden">
+    <p>Plans section ready.</p>
+  </div>
 
-  if(error){
-   document.getElementById('status').innerText = 'Credits load error: ' + error.message;
-   return;
-  }
-  if(data){
-   document.getElementById('credits').innerText = data.credits;
-   document.getElementById('status').innerText = 'Connected to Supabase.';
-  }
- } catch (e) {
-  document.getElementById('status').innerText = 'Error: ' + e.message;
- }
-}
+  <script>
+    const SUPABASE_URL = "https://wlyukqdzfjmyztjwpwfj.supabase.co";
+    const SUPABASE_KEY = "Sb_publishable_HYuqQXPmDgJ1erAKT_L92A_AxkuVvE4";
+    const USER_KEY = "default_user";
+    var supabaseClient = null;
 
-async function addCredits(){
- try {
-  if (!initSupabase()) return;
+    function initSupabase() {
+      if (!window.supabase) {
+        document.getElementById('status').innerText = 'Supabase library not loaded.';
+        return false;
+      }
+      if (!supabaseClient) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      }
+      return true;
+    }
 
-  let current = Number(document.getElementById('credits').innerText);
-  let updated = current + 50;
-
-  const { error } = await supabaseClient
-   .from('user_credits')
-   .update({ credits: updated })
-   .eq('user_key', USER_KEY);
-
-  if(error){
-   document.getElementById('status').innerText = 'Update error: ' + error.message;
-   return;
-  }
-
-  document.getElementById('credits').innerText = updated;
-  document.getElementById('status').innerText = 'Credits updated (+50) in Supabase.';
- } catch (e) {
-  document.getElementById('status').innerText = 'Error: ' + e.message;
- }
-}
-
-function createStory(){
- const story=document.getElementById('storyText').value.trim();
- const steps=document.getElementById('steps').value;
-
- if(!story){
-  document.getElementById('status').innerText='Please enter your story first.';
-  return;
- }
-
- document.getElementById('storyResult').innerText=
- 'Story received successfully. Requested parts: '+steps+
- '. AI story generation service needs to be connected.';
-
- document.getElementById('status').innerText=
- 'Story input received. AI API connection pending.';
-}
-
-function voiceInput(){
- document.getElementById('status').innerText=
- 'Voice input requires speech recognition integration.';
-}
-
-window.addEventListener('DOMContentLoaded', loadCredits);
-</script>
+    function showTab(tab) {
+      document.getElementById('story').classList.add('hidden');
+      document.
