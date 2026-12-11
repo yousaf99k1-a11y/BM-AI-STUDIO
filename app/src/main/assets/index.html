@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BM AI STUDIO</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -62,7 +62,7 @@
   <h2>BM AI STUDIO</h2>
   <p>Credits: <strong id="credits">0</strong></p>
   <button type="button" onclick="addCredits()">+50 Credits</button>
-  <p id="status">Loading...</p>
+  <p id="status">Ready. Checking Supabase...</p>
 
   <div class="tabs">
     <button type="button" onclick="showTab('story')">Story</button>
@@ -92,9 +92,14 @@
     const USER_KEY = "default_user";
     var supabaseClient = null;
 
+    function setStatus(msg) {
+      var el = document.getElementById('status');
+      if (el) el.innerText = msg;
+    }
+
     function initSupabase() {
-      if (!window.supabase) {
-        document.getElementById('status').innerText = 'Supabase library not loaded.';
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        setStatus('Supabase script not loaded (check internet or CDN).');
         return false;
       }
       if (!supabaseClient) {
@@ -105,4 +110,84 @@
 
     function showTab(tab) {
       document.getElementById('story').classList.add('hidden');
-      document.
+      document.getElementById('characters').classList.add('hidden');
+      document.getElementById('plans').classList.add('hidden');
+      var target = document.getElementById(tab);
+      if (target) target.classList.remove('hidden');
+      setStatus('Switched to ' + tab);
+    }
+
+    async function loadCredits() {
+      try {
+        if (!initSupabase()) return;
+        setStatus('Connecting to Supabase...');
+
+        const { data, error } = await supabaseClient
+          .from('user_credits')
+          .select('credits')
+          .eq('user_key', USER_KEY)
+          .single();
+
+        if (error) {
+          setStatus('Credits load error: ' + error.message);
+          return;
+        }
+        if (data) {
+          document.getElementById('credits').innerText = data.credits;
+          setStatus('Connected to Supabase.');
+        }
+      } catch (e) {
+        setStatus('Error: ' + (e && e.message ? e.message : e));
+      }
+    }
+
+    async function addCredits() {
+      try {
+        if (!initSupabase()) return;
+
+        let current = Number(document.getElementById('credits').innerText) || 0;
+        let updated = current + 50;
+
+        const { error } = await supabaseClient
+          .from('user_credits')
+          .update({ credits: updated })
+          .eq('user_key', USER_KEY);
+
+        if (error) {
+          setStatus('Update error: ' + error.message);
+          return;
+        }
+
+        document.getElementById('credits').innerText = updated;
+        setStatus('Credits updated (+50) in Supabase.');
+      } catch (e) {
+        setStatus('Error: ' + (e && e.message ? e.message : e));
+      }
+    }
+
+    function createStory() {
+      const story = document.getElementById('storyText').value.trim();
+      const steps = document.getElementById('steps').value;
+
+      if (!story) {
+        setStatus('Please enter your story first.');
+        return;
+      }
+
+      document.getElementById('storyResult').innerText =
+        'Story received successfully. Requested parts: ' + steps +
+        '. AI story generation service needs to be connected.';
+
+      setStatus('Story input received. AI API connection pending.');
+    }
+
+    function voiceInput() {
+      setStatus('Voice input requires speech recognition integration.');
+    }
+
+    window.addEventListener('load', function() {
+      setTimeout(loadCredits, 300);
+    });
+  </script>
+</body>
+</html>
